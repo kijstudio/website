@@ -15,10 +15,7 @@
 }
 
 .credit {
-  display: inline-block;
-  margin-top: 0.2rem;
-  font-size: 0.5rem;
-  color: #aaa;
+  color: inherit;
   text-decoration: none;
 }
 

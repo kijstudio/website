@@ -14,14 +14,14 @@ export default function PageLayout({ children }: PageLayoutProps) {
       <div className={layoutStyles.contentInner}>
         <main>{children}</main>
         <footer className={layoutStyles.footer}>
-          <div>© {currentYear}, Kij Studio</div>
+          © {currentYear}, Kij Studio | by{" "}
           <a
             href="https://bartoszgrabski.dev"
             target="_blank"
             rel="noopener noreferrer"
             className={layoutStyles.credit}
           >
-            by bartoszgrabski.dev
+            bartoszgrabski.dev
           </a>
         </footer>
       </div>
