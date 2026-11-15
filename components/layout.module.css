@@ -14,6 +14,18 @@
   padding: 1rem 0;
 }
 
+.credit {
+  display: inline-block;
+  margin-top: 0.2rem;
+  font-size: 0.5rem;
+  color: #aaa;
+  text-decoration: none;
+}
+
+.credit:hover {
+  color: #666;
+}
+
 @media screen and (max-width: 768px) {
   .contentInner {
     padding-top: calc(2rem + 28px);
