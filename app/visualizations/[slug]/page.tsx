@@ -4,6 +4,11 @@ import { getVisualization, getVisualizationSlugs } from "@/lib/sanity";
 import { urlFor } from "@/lib/image";
 import PageLayout from "@/components/page-layout";
 import DetailContent from "@/components/detail-content";
+import {
+  DEFAULT_SHARE_IMAGE,
+  shareImageFromSanity,
+  visualizationDescription,
+} from "@/lib/seo";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -19,11 +24,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const visualization = await getVisualization(slug);
   if (!visualization) return { title: "Not Found" };
 
+  const description = visualizationDescription(visualization);
+  const cover = visualization.gallery?.find((g: any) => g?.asset)?.asset;
+  const images = cover
+    ? [shareImageFromSanity(cover, visualization.title)]
+    : [DEFAULT_SHARE_IMAGE];
+
   return {
     title: visualization.title,
-    description:
-      visualization.description ||
-      `${visualization.title} - Architectural visualization by KIJ Studio`,
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "KIJ Studio",
+      title: `${visualization.title} | KIJ Studio`,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      images: images.map((i) => i.url),
+    },
     keywords: [
       "architectural visualization",
       "3D rendering",
@@ -65,7 +85,7 @@ export default async function VisualizationPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: visualization.title,
-    description: visualization.description,
+    description: visualizationDescription(visualization),
     creator: { "@type": "Organization", name: "KIJ Studio" },
     image: visualization.gallery?.map((item: any) => item.asset.url).filter(Boolean),
   };

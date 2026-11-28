@@ -7,7 +7,7 @@ import VisualizationsContent from "./visualizations-content";
 export const metadata: Metadata = {
   title: "Visualizations",
   description:
-    "Explore our architectural visualizations and 3D renderings at KIJ Studio.",
+    "Architectural visualization portfolio by KIJ Studio — photorealistic 3D renderings of residential, public and commercial projects, from exteriors to interiors.",
   keywords: [
     "architectural visualization",
     "3D rendering",
@@ -35,6 +35,7 @@ export default async function VisualizationsPage() {
 
   return (
     <PageLayout>
+      <h1 className="sr-only">Architectural visualizations</h1>
       <VisualizationsContent items={sliderItems} />
     </PageLayout>
   );

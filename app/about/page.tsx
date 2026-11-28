@@ -7,7 +7,7 @@ import styles from "./page.module.css";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "KIJ Studio was founded by two Kraków-based architects who specialize in high-quality 3D renderings and visualizations, transforming architectural ideas into stunning, lifelike images.",
+    "Founded by two Kraków-based architects, KIJ Studio creates high-quality 3D visualizations and interior designs that turn architectural ideas into lifelike images.",
   keywords: [
     "contact",
     "about us",
@@ -23,6 +23,7 @@ export default function AboutPage() {
     <div className={styles.contactContentWrapper}>
       <div className={styles.contactContent}>
         <div className={styles.studioInfo}>
+          <h1 className="sr-only">About KIJ Studio</h1>
           <p className={styles.studioText}>
             KIJ STUDIO WAS FOUNDED BY TWO KRAKÓW-BASED ARCHITECTS WHO SPECIALIZE
             IN HIGH-QUALITY 3D RENDERINGS AND VISUALIZATIONS, TRANSFORMING

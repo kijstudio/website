@@ -71,12 +71,14 @@ const HomeContent: React.FC = () => {
   // Define the left content section
   const leftContent = (
     <div className={styles.contentWrapper}>
-      <img
-        src="/images/logo.png"
-        alt="KIJ Studio"
-        className={"logo " + styles.logo}
-        width={200}
-      />
+      <h1 className={styles.logoHeading}>
+        <img
+          src="/images/logo.png"
+          alt="KIJ Studio – architectural visualization & interior design studio"
+          className={"logo " + styles.logo}
+          width={200}
+        />
+      </h1>
       <div className={styles.info}>
         <p>
           Bringing your dream spaces to life with creative design and

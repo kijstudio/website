@@ -15,7 +15,7 @@ export default function InteriorDesignContent({ items }: Props) {
       <div className={sliderStyles.hoverContent}>
         {shouldRender && (
           <div className={sliderStyles.hoverContentInner}>
-            <h3 className={sliderStyles.imageTitle}>{item.title}</h3>
+            <h2 className={sliderStyles.imageTitle}>{item.title}</h2>
             <div className={sliderStyles.imageDetails}>
               {item.location && <p>{item.location}</p>}
               {item.livingArea && <p>{item.livingArea} m²</p>}

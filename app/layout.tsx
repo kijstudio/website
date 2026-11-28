@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
 import "@/styles/global.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,11 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "KIJ Studio",
+    images: [DEFAULT_SHARE_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [DEFAULT_SHARE_IMAGE.url],
   },
   icons: {
     icon: "/images/favicon.png",

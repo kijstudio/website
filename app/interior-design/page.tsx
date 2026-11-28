@@ -6,7 +6,8 @@ import InteriorDesignContent from "./interior-design-content";
 
 export const metadata: Metadata = {
   title: "Interior Design",
-  description: "Explore our interior design projects at KIJ Studio.",
+  description:
+    "Interior design projects by KIJ Studio, Kraków — apartments and hospitality interiors designed and visualized from concept to final 3D rendering.",
   keywords: [
     "interior design",
     "interior visualization",
@@ -37,6 +38,7 @@ export default async function InteriorDesignPage() {
 
   return (
     <PageLayout>
+      <h1 className="sr-only">Interior design projects</h1>
       <InteriorDesignContent items={sliderItems} />
     </PageLayout>
   );

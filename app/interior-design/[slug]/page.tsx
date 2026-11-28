@@ -4,6 +4,11 @@ import { getInterior, getInteriorSlugs } from "@/lib/sanity";
 import { urlFor } from "@/lib/image";
 import PageLayout from "@/components/page-layout";
 import DetailContent from "@/components/detail-content";
+import {
+  DEFAULT_SHARE_IMAGE,
+  interiorDescription,
+  shareImageFromSanity,
+} from "@/lib/seo";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -19,11 +24,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const interior = await getInterior(slug);
   if (!interior) return { title: "Not Found" };
 
+  const description = interiorDescription(interior);
+  const cover = interior.gallery?.find((g: any) => g?.asset)?.asset;
+  const images = cover
+    ? [shareImageFromSanity(cover, interior.title)]
+    : [DEFAULT_SHARE_IMAGE];
+
   return {
     title: interior.title,
-    description:
-      interior.description ||
-      `${interior.title} - Interior design by KIJ Studio`,
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "KIJ Studio",
+      title: `${interior.title} | KIJ Studio`,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      images: images.map((i) => i.url),
+    },
     keywords: [
       "interior design",
       "interior visualization",
@@ -65,7 +85,7 @@ export default async function InteriorPage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: interior.title,
-    description: interior.description,
+    description: interiorDescription(interior),
     creator: { "@type": "Organization", name: "KIJ Studio" },
     image: interior.gallery?.map((item: any) => item.asset.url).filter(Boolean),
   };

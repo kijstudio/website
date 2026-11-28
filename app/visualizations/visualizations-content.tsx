@@ -15,7 +15,7 @@ export default function VisualizationsContent({ items }: Props) {
       <div className={sliderStyles.hoverContent}>
         {shouldRender && (
           <div className={sliderStyles.hoverContentInner}>
-            <h3 className={sliderStyles.imageTitle}>{item.title}</h3>
+            <h2 className={sliderStyles.imageTitle}>{item.title}</h2>
           </div>
         )}
       </div>

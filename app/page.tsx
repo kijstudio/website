@@ -4,7 +4,7 @@ import HomeContent from "./home-content";
 export const metadata: Metadata = {
   title: "KIJ Studio | Architectural Visualization & Interior Design",
   description:
-    "Bringing your dream spaces to life with creative design and breathtaking visuals. Specializing in architectural visualization and interior design.",
+    "Kraków studio for architectural visualization and interior design — photorealistic 3D renderings and interiors for architects, developers and homeowners.",
   keywords: [
     "KIJ Studio",
     "interior design",
