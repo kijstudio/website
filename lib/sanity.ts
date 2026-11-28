@@ -135,3 +135,23 @@ export async function getAllSlugs() {
     }
   `);
 }
+
+export async function getSiteSettings() {
+  return client.fetch<{
+    shareImage?: {
+      asset?: { _id: string; url: string };
+      hotspot?: unknown;
+      crop?: unknown;
+      alt?: string;
+    };
+  } | null>(`
+    *[_type == "siteSettings"][0] {
+      shareImage {
+        asset-> { _id, url },
+        hotspot,
+        crop,
+        alt
+      }
+    }
+  `);
+}

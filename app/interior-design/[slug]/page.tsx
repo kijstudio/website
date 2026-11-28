@@ -5,7 +5,7 @@ import { urlFor } from "@/lib/image";
 import PageLayout from "@/components/page-layout";
 import DetailContent from "@/components/detail-content";
 import {
-  DEFAULT_SHARE_IMAGE,
+  getDefaultShareImage,
   interiorDescription,
   shareImageFromSanity,
 } from "@/lib/seo";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cover = interior.gallery?.find((g: any) => g?.asset)?.asset;
   const images = cover
     ? [shareImageFromSanity(cover, interior.title)]
-    : [DEFAULT_SHARE_IMAGE];
+    : [await getDefaultShareImage()];
 
   return {
     title: interior.title,

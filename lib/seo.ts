@@ -1,9 +1,10 @@
 import type { SanityImageSource } from "@sanity/image-url/lib/types/types";
 import { urlFor } from "./image";
+import { getSiteSettings } from "./sanity";
 
 const MAX_DESCRIPTION_LENGTH = 155;
 
-// Default link-preview image (1200×630, cropped from /images/contact.jpg)
+// Static fallback (1200×630, cropped from /images/contact.jpg)
 export const DEFAULT_SHARE_IMAGE = {
   url: "/images/og-default.jpg",
   width: 1200,
@@ -14,11 +15,30 @@ export const DEFAULT_SHARE_IMAGE = {
 // 1200×630 crop of a Sanity image for Open Graph / Twitter cards
 export function shareImageFromSanity(source: SanityImageSource, alt: string) {
   return {
-    url: urlFor(source).width(1200).height(630).fit("crop").format("jpg").quality(85).url(),
+    url: urlFor(source)
+      .width(1200)
+      .height(630)
+      .fit("crop")
+      .format("jpg")
+      .quality(85)
+      .url(),
     width: 1200,
     height: 630,
     alt,
   };
+}
+
+// Site-wide share image: Sanity "Site Settings → Default share image",
+// falling back to the static file until one is uploaded.
+export async function getDefaultShareImage() {
+  const settings = await getSiteSettings();
+  const image = settings?.shareImage;
+  return image?.asset
+    ? shareImageFromSanity(
+        image as SanityImageSource,
+        image.alt || DEFAULT_SHARE_IMAGE.alt,
+      )
+    : DEFAULT_SHARE_IMAGE;
 }
 
 // "COURT BUILDING" -> "Court Building"; mixed-case titles are left as-is.

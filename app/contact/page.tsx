@@ -4,38 +4,42 @@ import Header from "@/components/header";
 import SplitScreen from "@/components/split-screen";
 import { getContactSettings } from "@/lib/sanity";
 import { urlFor } from "@/lib/image";
-import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
+import { getDefaultShareImage } from "@/lib/seo";
 import ContactForm from "./contact-form";
 import styles from "./page.module.css";
 
 export const dynamic = "force-static";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Get in touch with KIJ Studio to start your 3D visualization, interior design, or animation project. We usually reply within one business day.",
-  keywords: [
-    "contact",
-    "get in touch",
-    "KIJ Studio",
-    "architectural visualization studio",
-    "interior design studio",
-    "enquiry",
-  ],
-  alternates: {
-    canonical: "/contact",
-  },
-  // openGraph replaces (not merges) the root layout's, so repeat the shared fields
-  openGraph: {
-    type: "website",
-    siteName: "KIJ Studio",
-    images: [DEFAULT_SHARE_IMAGE],
-    title: "Contact | KIJ Studio",
+export async function generateMetadata(): Promise<Metadata> {
+  const shareImage = await getDefaultShareImage();
+
+  return {
+    title: "Contact",
     description:
-      "Get in touch with KIJ Studio to start your 3D visualization, interior design, or animation project.",
-    url: "https://kijstudio.com/contact",
-  },
-};
+      "Get in touch with KIJ Studio to start your 3D visualization, interior design, or animation project. We usually reply within one business day.",
+    keywords: [
+      "contact",
+      "get in touch",
+      "KIJ Studio",
+      "architectural visualization studio",
+      "interior design studio",
+      "enquiry",
+    ],
+    alternates: {
+      canonical: "/contact",
+    },
+    // openGraph replaces (not merges) the root layout's, so repeat the shared fields
+    openGraph: {
+      type: "website",
+      siteName: "KIJ Studio",
+      images: [shareImage],
+      title: "Contact | KIJ Studio",
+      description:
+        "Get in touch with KIJ Studio to start your 3D visualization, interior design, or animation project.",
+      url: "https://kijstudio.com/contact",
+    },
+  };
+}
 
 export default async function ContactPage() {
   const settings = await getContactSettings();
