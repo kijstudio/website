@@ -18,6 +18,8 @@
   flex-direction: column;
   justify-content: center;
   background: transparent;
+  /* Taps on arrows/tiles must not trigger iOS double-tap page zoom */
+  touch-action: manipulation;
 }
 
 @media screen and (max-width: 768px) {
@@ -146,6 +148,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Linked tiles render as <a>: neutralise global link styles so they look
+   identical to the plain <div> wrapper */
+.itemLink,
+.itemLink:hover,
+.itemLink:active {
+  color: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-decoration: none;
+  text-transform: inherit;
 }
 
 /* Remove clickable styling from items */
@@ -346,10 +360,35 @@
     padding: 0 0.375rem;
   }
   
+  /* Round, high-contrast arrows inset from the screen edges */
   .sliderArrow {
-    width: 2rem;
-    height: 3.5rem;
-    margin: 0 0.25rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .sliderArrow svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .sliderArrow.left {
+    left: 0.625rem;
+  }
+
+  .sliderArrow.right {
+    right: 0.625rem;
+  }
+
+  /* Nothing to go back/forward to: hide rather than show a faint button */
+  .sliderArrow:disabled {
+    opacity: 0;
+    pointer-events: none;
   }
   
   .itemWrapper {
@@ -445,6 +484,26 @@
   }
 }
 
+/* Mobile slide counter ("2 / 6"); at the top since the slider's bottom
+   edge is usually below the fold on phones */
+.slideCounter {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 /* ==========================
    FULLSCREEN POPUP STYLES
    ========================== */
@@ -462,6 +521,8 @@
   justify-content: center;
   padding: 20px;
   animation: fadeIn 0.3s ease;
+  /* Tap-to-zoom must not also trigger iOS double-tap page zoom */
+  touch-action: manipulation;
 }
 
 .fullscreenContent {
@@ -524,26 +585,57 @@
 }
 
 
-/* Image Container for zoom functionality */
+/* Fitted (not zoomed) view */
 .imageContainer {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
   user-select: none;
 }
 
-/* Update fullscreen image styles */
 .fullscreenImage {
+  display: block;
   max-width: 100%;
   max-height: 80vh;
   height: auto;
   width: auto;
   object-fit: contain;
-  pointer-events: auto;
+  cursor: zoom-in;
   user-select: none;
+}
+
+/* Zoomed view: the overlay itself scrolls over the enlarged image */
+.fullscreenOverlay.zoomed {
+  display: block;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+}
+
+.fullscreenOverlay.zoomed.panning {
+  cursor: grabbing;
+}
+
+/* Grows with the image; centres it when it's smaller than the screen */
+.zoomCanvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+.zoomedImage {
+  display: block;
+  flex: none;
+  max-width: none;
+  max-height: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: fadeIn 0.2s ease;
 }
 
 @keyframes fadeIn {

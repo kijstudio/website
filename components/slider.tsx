@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 import styles from "./slider.module.css"
 
 // Interface for items that can be rendered in the slider
@@ -57,8 +57,6 @@ const Slider: React.FC<SliderProps> = ({
   autoplay = false, // Default to disabled
   autoplayInterval = 5000, // Default to 5 seconds
 }) => {
-  const router = useRouter()
-
   // Slider state
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
@@ -70,7 +68,41 @@ const Slider: React.FC<SliderProps> = ({
     null,
   )
 
-  const [isExpanded, setIsExpanded] = useState(false)
+  // Fullscreen zoom: null = fitted view. When set, the image is shown
+  // enlarged across the whole screen and the overlay becomes scrollable,
+  // scrolled so the clicked point (fx/fy, 0..1 of the image) sits under the
+  // cursor (clickX/clickY, viewport px).
+  const [zoom, setZoom] = useState<{
+    width: number
+    height: number
+    fx: number
+    fy: number
+    clickX: number
+    clickY: number
+  } | null>(null)
+  const overlayRef = React.useRef<HTMLDivElement>(null)
+  const fittedImgRef = React.useRef<HTMLImageElement>(null)
+  const zoomedImgRef = React.useRef<HTMLImageElement>(null)
+  // Mouse drag-to-pan while zoomed
+  const panRef = React.useRef<{
+    x: number
+    y: number
+    scrollLeft: number
+    scrollTop: number
+    moved: boolean
+  } | null>(null)
+  const [isPanning, setIsPanning] = useState(false)
+
+  // After zooming in, scroll so the clicked point stays under the cursor
+  React.useLayoutEffect(() => {
+    const overlay = overlayRef.current
+    const img = zoomedImgRef.current
+    if (!zoom || !overlay || !img) return
+    overlay.scrollTo(
+      img.offsetLeft + zoom.fx * zoom.width - zoom.clickX,
+      img.offsetTop + zoom.fy * zoom.height - zoom.clickY,
+    )
+  }, [zoom])
 
   // State to track if we're in mobile view
   const [isMobileView, setIsMobileView] = useState(false)
@@ -219,30 +251,51 @@ const Slider: React.FC<SliderProps> = ({
     setTimeout(() => setIsAnimating(false), transitionDuration)
   }
 
-  // Handle item click - trigger fullscreen popup if enabled
-  const handleItemClick = (item: SliderItem, event: React.MouseEvent) => {
+  // Check if fullscreen should be enabled for this specific item
+  const shouldOpenFullscreen = (item: SliderItem) =>
+    fullScreenPredicate ? fullScreenPredicate(item) : enableFullScreenView
+
+  // Items with a link render as a real <a href> (crawlable, supports
+  // cmd/middle-click); navigation itself is handled by <Link>.
+  const getItemHref = (item: SliderItem) =>
+    item.link && !disableNavigation ? item.link : undefined
+
+  // Handle item click - trigger fullscreen popup if enabled.
+  // Returns true when the click was consumed (so a wrapping link must not navigate).
+  const handleItemClick = (
+    item: SliderItem,
+    event: React.MouseEvent,
+  ): boolean => {
     if (onItemClick) {
       // If onItemClick returns false explicitly, stop further processing
       const result = onItemClick(item)
-      if (result === false) return
+      if (result === false) return true
     }
 
-    // Check if fullscreen should be enabled for this specific item
-    const shouldEnableFullscreen = fullScreenPredicate
-      ? fullScreenPredicate(item)
-      : enableFullScreenView
-
-    if (shouldEnableFullscreen) {
+    if (shouldOpenFullscreen(item)) {
       setFullscreenImage(item)
-    } else if (item.link && !disableNavigation) {
-      router.push(item.link!)
+      return true
+    }
+
+    return false
+  }
+
+  // Click on a linked tile: let <Link> navigate unless swiping or the
+  // item opens in the fullscreen viewer instead.
+  const handleLinkedItemClick = (
+    item: SliderItem,
+    event: React.MouseEvent<HTMLAnchorElement>,
+  ) => {
+    if (isSwiping || handleItemClick(item, event)) {
+      event.preventDefault()
+      event.stopPropagation()
     }
   }
 
   // Close fullscreen popup
   const closeFullscreen = () => {
     setFullscreenImage(null)
-    setIsExpanded(false)
+    setZoom(null)
   }
 
   // Handle keyboard events for accessibility
@@ -414,7 +467,12 @@ const Slider: React.FC<SliderProps> = ({
             {item.description && item.description.trim() !== "" && (
               <p className={styles.imageDetails}>{item.description}</p>
             )}
-            {item.link && (
+            {item.link && getItemHref(item) && (
+              // The whole tile is already a link — keep this purely visual
+              // (no nested interactive element inside the <a>).
+              <div className={styles.linkIndicator}>View Details</div>
+            )}
+            {item.link && !getItemHref(item) && (
               <div
                 className={styles.linkIndicator}
                 onClick={e => {
@@ -471,6 +529,22 @@ const Slider: React.FC<SliderProps> = ({
     // Apply visibility without animations for mobile view
     const mobileVisibilityStyle = isMobileView ? { opacity: 1 } : {}
 
+    const itemHref = getItemHref(item)
+
+    const tileContent = (
+      <>
+        <img
+          src={item.image}
+          alt={item.imageAlt || item.title || ""}
+          style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "cover" }}
+          loading="lazy"
+        />
+        {renderHoverContent
+          ? renderHoverContent(item)
+          : defaultHoverContent(item)}
+      </>
+    )
+
     return (
       <div
         key={item.id || index}
@@ -484,40 +558,107 @@ const Slider: React.FC<SliderProps> = ({
           ...mobileVisibilityStyle,
         }}
       >
-        <div
-          className={wrapperClassNames.join(" ")}
-          onClick={e =>
-            isClickable && handleItemClickWithSwipePrevention(item, e)
-          }
-          onKeyDown={e => {
-            if (isClickable && (e.key === "Enter" || e.key === " ")) {
-              e.preventDefault()
-              handleItemClick(item, e as any)
+        {itemHref ? (
+          <Link
+            href={itemHref}
+            className={`${wrapperClassNames.join(" ")} ${styles.itemLink}`}
+            onClick={e => handleLinkedItemClick(item, e)}
+          >
+            {tileContent}
+          </Link>
+        ) : (
+          <div
+            className={wrapperClassNames.join(" ")}
+            onClick={e =>
+              isClickable && handleItemClickWithSwipePrevention(item, e)
             }
-          }}
-          role={isClickable ? "button" : undefined}
-          tabIndex={isClickable ? 0 : undefined}
-        >
-          <img
-            src={item.image}
-            alt={item.imageAlt || item.title || ""}
-            style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", objectFit: "cover" }}
-            loading="lazy"
-          />
-          {renderHoverContent
-            ? renderHoverContent(item)
-            : defaultHoverContent(item)}
-        </div>
+            onKeyDown={e => {
+              if (isClickable && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault()
+                handleItemClick(item, e as any)
+              }
+            }}
+            role={isClickable ? "button" : undefined}
+            tabIndex={isClickable ? 0 : undefined}
+          >
+            {tileContent}
+          </div>
+        )}
       </div>
     )
   })
 
-  const handleImageClick = (e: React.MouseEvent) => {
+  // Zoom level: big enough to fill the screen width and at least 2.5x the
+  // fitted size, but never past the image's native resolution.
+  const ZOOM_MIN = 2.5
+  const handleImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
     e.stopPropagation()
-    if (!isExpanded) {
-      setIsExpanded(true)
+    const img = fittedImgRef.current
+    if (!img || !img.clientWidth || !img.naturalWidth) return
+    const rect = img.getBoundingClientRect()
+    const fitted = rect.width
+    const native = img.naturalWidth / fitted
+    const scale = Math.max(
+      1,
+      Math.min(native, Math.max(ZOOM_MIN, window.innerWidth / fitted)),
+    )
+    const width = Math.round(fitted * scale)
+    setZoom({
+      width,
+      height: Math.round((width * img.naturalHeight) / img.naturalWidth),
+      fx: (e.clientX - rect.left) / rect.width,
+      fy: (e.clientY - rect.top) / rect.height,
+      clickX: e.clientX,
+      clickY: e.clientY,
+    })
+  }
+
+  // A drag used for panning also fires a click — swallow it
+  const consumePanClick = () => {
+    const moved = panRef.current?.moved
+    panRef.current = null
+    return !!moved
+  }
+
+  const handleOverlayClick = () => {
+    if (consumePanClick()) return
+    closeFullscreen()
+  }
+
+  const handleZoomedImageClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (consumePanClick()) return
+    setZoom(null)
+  }
+
+  const handlePanStart = (e: React.PointerEvent) => {
+    // Touch/pen pan via native scrolling; only the mouse needs drag-to-pan
+    if (!zoom || e.pointerType !== "mouse" || e.button !== 0) return
+    const overlay = overlayRef.current!
+    panRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: overlay.scrollLeft,
+      scrollTop: overlay.scrollTop,
+      moved: false,
     }
   }
+
+  const handlePanMove = (e: React.PointerEvent) => {
+    const pan = panRef.current
+    if (!pan || !(e.buttons & 1)) return
+    const dx = e.clientX - pan.x
+    const dy = e.clientY - pan.y
+    if (!pan.moved && Math.abs(dx) + Math.abs(dy) > 5) {
+      pan.moved = true
+      setIsPanning(true)
+    }
+    if (pan.moved) {
+      overlayRef.current!.scrollTo(pan.scrollLeft - dx, pan.scrollTop - dy)
+    }
+  }
+
+  const handlePanEnd = () => setIsPanning(false)
 
   return (
     <>
@@ -585,26 +726,35 @@ const Slider: React.FC<SliderProps> = ({
             />
           </svg>
         </button>
+        {/* Mobile: show where you are in the gallery, so it's obvious there's more */}
+        {isMobileView && maxIndex > 0 && (
+          <div className={styles.slideCounter} aria-hidden="true">
+            {currentIndex + 1} / {maxIndex + 1}
+          </div>
+        )}
       </div>
 
       {/* Fullscreen image popup */}
       {fullscreenImage && (
         <div
-          className={styles.fullscreenOverlay}
-          onClick={closeFullscreen}
-          style={
-            isExpanded
-              ? {
-                  alignItems: "flex-start",
-                  overflow: "auto",
-                  padding: "60px 20px 40px",
-                }
-              : undefined
-          }
+          ref={overlayRef}
+          className={[
+            styles.fullscreenOverlay,
+            zoom ? styles.zoomed : "",
+            isPanning ? styles.panning : "",
+          ].join(" ")}
+          onClick={handleOverlayClick}
+          onPointerDown={handlePanStart}
+          onPointerMove={handlePanMove}
+          onPointerUp={handlePanEnd}
+          onPointerCancel={handlePanEnd}
         >
           <button
             className={styles.closeButton}
-            onClick={closeFullscreen}
+            onClick={e => {
+              e.stopPropagation()
+              closeFullscreen()
+            }}
             aria-label="Close fullscreen view"
             style={{
               position: "fixed",
@@ -615,47 +765,46 @@ const Slider: React.FC<SliderProps> = ({
           >
             ×
           </button>
-          <div
-            className={styles.fullscreenContent}
-            onClick={e => e.stopPropagation()}
-            style={
-              isExpanded
-                ? { maxWidth: "none", maxHeight: "none" }
-                : undefined
-            }
-          >
-            <div
-              className={styles.imageContainer}
-              style={{ cursor: isExpanded ? "default" : "zoom-in" }}
-              onClick={handleImageClick}
-            >
+          {zoom ? (
+            <div className={styles.zoomCanvas}>
               <img
+                ref={zoomedImgRef}
                 src={fullscreenImage.fullImageUrl || fullscreenImage.image}
                 alt={fullscreenImage.imageAlt || fullscreenImage.title || ""}
-                title={fullscreenImage.title || ""}
-                className={styles.fullscreenImage}
-                style={{
-                  objectFit: "contain",
-                  display: "block",
-                  maxHeight: isExpanded ? "none" : "80vh",
-                  maxWidth: isExpanded ? "none" : "100%",
-                  width: "auto",
-                  height: "auto",
-                  transition:
-                    "max-height 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), max-width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
-                }}
+                className={styles.zoomedImage}
+                width={zoom.width}
+                height={zoom.height}
+                draggable={false}
+                onClick={handleZoomedImageClick}
               />
             </div>
-
-            {fullscreenImage.title && (
-              <div className={styles.fullscreenCaption}>
-                <h3>{fullscreenImage.title}</h3>
-                {fullscreenImage.description && (
-                  <p>{fullscreenImage.description}</p>
-                )}
+          ) : (
+            <div
+              className={styles.fullscreenContent}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className={styles.imageContainer}>
+                <img
+                  ref={fittedImgRef}
+                  src={fullscreenImage.fullImageUrl || fullscreenImage.image}
+                  alt={fullscreenImage.imageAlt || fullscreenImage.title || ""}
+                  title={fullscreenImage.title || ""}
+                  className={styles.fullscreenImage}
+                  draggable={false}
+                  onClick={handleImageClick}
+                />
               </div>
-            )}
-          </div>
+
+              {fullscreenImage.title && (
+                <div className={styles.fullscreenCaption}>
+                  <h3>{fullscreenImage.title}</h3>
+                  {fullscreenImage.description && (
+                    <p>{fullscreenImage.description}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </>
